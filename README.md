@@ -1,4 +1,4 @@
-# 🐾 Desafio Abrigo de Animais — Solução por **Jorgyvan Lima**
+# 🐾 ENTREGANDO O DESAFIO Abrigo de Animais — Solução por **Jorgyvan Lima**
 
 Este projeto é a solução para o desafio **Abrigo de Animais**, desenvolvido em **JavaScript (Node.js)** com testes automatizados usando **Jest**.  
 O objetivo é aplicar lógica de programação para atender regras específicas de adoção, garantindo qualidade com testes unitários.
