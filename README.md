@@ -105,12 +105,6 @@ export { AbrigoAnimais as AbrigoAnimais };
   - Caso contrário, ignora ordem se a pessoa já tiver companhia e possuir todos os brinquedos.
   - Empate → abrigo.
 
----
-
-## 🔗 Links úteis
-
-- **Repositório**: GitHub - desafio-jorgyvanlima-2025
-- **LinkedIn**: Jorgyvan Lima
 
 ---
 
