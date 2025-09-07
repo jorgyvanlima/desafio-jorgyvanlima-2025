@@ -1,5 +1,9 @@
-// src/abrigo-animais.js
+/**
+ * Desafio Abrigo de Animais — Solução por Jorgyvan Lima
+ * Observação: manter o export final para compatibilidade com os testes.
+ */
 
+// ----------------- DADOS -----------------
 const ANIMAIS = {
   'Rex':  { especie: 'cão',   favoritos: ['RATO', 'BOLA'] },
   'Mimi': { especie: 'gato',  favoritos: ['BOLA', 'LASER'] },
@@ -10,12 +14,19 @@ const ANIMAIS = {
   'Loco': { especie: 'jabuti',favoritos: ['SKATE', 'RATO'], especial: 'loco' }
 };
 
+// Brinquedos válidos (uppercase)
 const BRINQUEDOS_VALIDOS = new Set(
-  Object.values(ANIMAIS).flatMap(a => a.favoritos)
+  Object.values(ANIMAIS).flatMap(a => a.favoritos).map(x => x.toUpperCase())
 );
 
-/** Utilidades **/
-function toTokens(str) {
+// Mapa para resolver nomes de animais de forma case-insensitive -> nome canônico
+const ANIMAL_NAME_BY_UPPER = Object.fromEntries(
+  Object.keys(ANIMAIS).map(k => [k.toUpperCase(), k])
+);
+
+// ----------------- UTILS -----------------
+/** Brinquedos: split/trim/UPPERCASE */
+function toToyTokens(str) {
   if (str == null) return [];
   return String(str)
     .split(',')
@@ -23,12 +34,21 @@ function toTokens(str) {
     .filter(s => s.length > 0);
 }
 
+/** Animais (raw): split/trim sem forçar uppercase */
+function toAnimalTokensRaw(str) {
+  if (str == null) return [];
+  return String(str)
+    .split(',')
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
 function hasDuplicates(arr) {
   return new Set(arr).size !== arr.length;
 }
 
+/** Subsequência: favoritos (needSeq) aparecem na ordem dentro de haveSeq (intercalando) */
 function isSubsequence(needSeq, haveSeq) {
-  // Verifica se 'needSeq' aparece na ordem dentro de 'haveSeq' (pode intercalar outros)
   let i = 0;
   for (const item of haveSeq) {
     if (item === needSeq[i]) i++;
@@ -37,22 +57,36 @@ function isSubsequence(needSeq, haveSeq) {
   return needSeq.length === 0;
 }
 
-function hasAll(haveSeq, requiredSet) {
+function hasAll(haveSeq, requiredSeq) {
   const have = new Set(haveSeq);
-  return requiredSet.every(r => have.has(r));
+  return requiredSeq.every(r => have.has(r));
 }
 
-function validarAnimais(listaAnimais) {
-  if (hasDuplicates(listaAnimais)) return false;
-  return listaAnimais.every(a => Object.prototype.hasOwnProperty.call(ANIMAIS, a));
-}
-
+/** Validação de brinquedos: válidos e sem duplicatas */
 function validarBrinquedos(listaBrinquedos) {
   if (hasDuplicates(listaBrinquedos)) return false;
   return listaBrinquedos.every(b => BRINQUEDOS_VALIDOS.has(b));
 }
 
-export class AbrigoAnimais {
+/**
+ * Canonicaliza a lista de animais:
+ * - aceita nomes em qualquer caixa
+ * - mapeia para o nome canônico do objeto ANIMAIS
+ * - falha se algum for inválido ou se houver duplicatas após canonicalização
+ */
+function canonicalizarAnimais(listaRaw) {
+  const mapeados = [];
+  for (const raw of listaRaw) {
+    const canon = ANIMAL_NAME_BY_UPPER[raw.toUpperCase()];
+    if (!canon) return { ok: false, erro: 'Animal inválido' };
+    mapeados.push(canon);
+  }
+  if (hasDuplicates(mapeados)) return { ok: false, erro: 'Animal inválido' };
+  return { ok: true, lista: mapeados };
+}
+
+// ----------------- CLASSE PRINCIPAL -----------------
+class AbrigoAnimais {
   /**
    * @param {string} brinquedosPessoa1 - ex: 'RATO,BOLA'
    * @param {string} brinquedosPessoa2 - ex: 'RATO,NOVELO'
@@ -60,51 +94,44 @@ export class AbrigoAnimais {
    * @returns {{lista: string[]} | {erro: string}}
    */
   encontraPessoas(brinquedosPessoa1, brinquedosPessoa2, ordemAnimais) {
-    // Parse
-    const p1 = toTokens(brinquedosPessoa1);
-    const p2 = toTokens(brinquedosPessoa2);
-    const ordem = toTokens(ordemAnimais);
-
-    // Validações em conformidade com o enunciado
-    // 1) Animais inválidos ou duplicados
-    if (!validarAnimais(ordem)) {
-      return { erro: 'Animal inválido' };
-    }
-
-    // 2) Brinquedos inválidos ou duplicados
+    // 1) Brinquedos
+    const p1 = toToyTokens(brinquedosPessoa1);
+    const p2 = toToyTokens(brinquedosPessoa2);
     if (!validarBrinquedos(p1) || !validarBrinquedos(p2)) {
       return { erro: 'Brinquedo inválido' };
     }
 
-    // Estado de adoção
+    // 2) Animais (case-insensitive -> canônicos)
+    const ordemRaw = toAnimalTokensRaw(ordemAnimais);
+    const canon = canonicalizarAnimais(ordemRaw);
+    if (!canon.ok) {
+      return { erro: canon.erro };
+    }
+    const ordem = canon.lista;
+
+    // Estados das pessoas
     const pessoa = {
-      1: { count: 0, catToySet: new Set() }, // catToySet: união dos favoritos dos gatos já adotados
+      1: { count: 0, catToySet: new Set() }, // brinquedos de gatos já adotados (para a regra de "gatos não dividem")
       2: { count: 0, catToySet: new Set() },
     };
 
-    // Resultado provisório
+    // Resultado
     const atribuicoes = new Map(); // animal -> 'pessoa 1' | 'pessoa 2' | 'abrigo' | 'pendente-loco'
-    const pendenciasLoco = []; // [{animal: 'Loco', candidatos: [1,2]}]
+    const pendenciasLoco = [];     // [{ animal: 'Loco', candidatos: [1,2] }]
 
-    // Função: verifica se pessoa PODE adotar esse animal respeitando restrições
     const podeAdotarComRestricoes = (personId, animalInfo) => {
-      // limite de 3 animais
+      // Limite de 3 animais
       if (pessoa[personId].count >= 3) return false;
 
-      // regra dos gatos: "Gatos não dividem seus brinquedos"
-      // Interpretação: uma mesma pessoa não pode adotar dois gatos que compartilhem qualquer brinquedo favorito.
-      // Logo, ao tentar adotar um novo gato, se houver interseção entre os brinquedos favoritos desste gato
-      // e o set de brinquedos de gatos já adotados por essa pessoa, NÃO pode.
+      // Gatos: mesma pessoa não pode adotar dois gatos que compartilhem brinquedos favoritos
       if (animalInfo.especie === 'gato') {
-        const favs = new Set(animalInfo.favoritos);
-        for (const toy of favs) {
+        for (const toy of animalInfo.favoritos) {
           if (pessoa[personId].catToySet.has(toy)) return false;
         }
       }
       return true;
     };
 
-    // Aplica adoção efetiva: atualiza contadores/sets
     const efetivarAdocao = (personId, animalNome, animalInfo) => {
       atribuicoes.set(animalNome, `pessoa ${personId}`);
       pessoa[personId].count += 1;
@@ -115,20 +142,16 @@ export class AbrigoAnimais {
       }
     };
 
-    // Processamento na ordem solicitada
+    // Processar na ordem informada
     for (const animalNome of ordem) {
       const animal = ANIMAIS[animalNome];
       const favs = animal.favoritos;
 
-      // Para cada animal, determinar elegibilidade de cada pessoa
-      // Regra comum: subsequência (pode intercalar outros brinquedos)
       const p1Sub = isSubsequence(favs, p1);
       const p2Sub = isSubsequence(favs, p2);
 
       if (animal.especial === 'loco') {
-        // Loco: não liga para a ORDEM dos brinquedos SE tiver outro animal como companhia.
-        // - Se alguém satisfaz a regra comum (subsequência), trata normal.
-        // - Caso contrário, verificar "tem todos (qualquer ordem)".
+        // Loco: se alguém satisfaz subsequência, trata como comum
         const p1All = hasAll(p1, favs);
         const p2All = hasAll(p2, favs);
 
@@ -139,33 +162,18 @@ export class AbrigoAnimais {
           atribuicoes.set(animalNome, 'abrigo');
           continue;
         }
-        if (p1PodeComum && !p2PodeComum) {
-          efetivarAdocao(1, animalNome, animal);
-          continue;
-        }
-        if (p2PodeComum && !p1PodeComum) {
-          efetivarAdocao(2, animalNome, animal);
-          continue;
-        }
+        if (p1PodeComum && !p2PodeComum) { efetivarAdocao(1, animalNome, animal); continue; }
+        if (p2PodeComum && !p1PodeComum) { efetivarAdocao(2, animalNome, animal); continue; }
 
-        // Ninguém passou na regra comum: tentar a regra "relaxada" (qualquer ordem) COM companhia
+        // Ordem relaxada (qualquer ordem), mas somente COM companhia
         const p1RelaxAgora = p1All && pessoa[1].count > 0 && podeAdotarComRestricoes(1, animal);
         const p2RelaxAgora = p2All && pessoa[2].count > 0 && podeAdotarComRestricoes(2, animal);
 
-        if (p1RelaxAgora && p2RelaxAgora) {
-          atribuicoes.set(animalNome, 'abrigo');
-          continue;
-        }
-        if (p1RelaxAgora && !p2RelaxAgora) {
-          efetivarAdocao(1, animalNome, animal);
-          continue;
-        }
-        if (p2RelaxAgora && !p1RelaxAgora) {
-          efetivarAdocao(2, animalNome, animal);
-          continue;
-        }
+        if (p1RelaxAgora && p2RelaxAgora) { atribuicoes.set(animalNome, 'abrigo'); continue; }
+        if (p1RelaxAgora && !p2RelaxAgora) { efetivarAdocao(1, animalNome, animal); continue; }
+        if (p2RelaxAgora && !p1RelaxAgora) { efetivarAdocao(2, animalNome, animal); continue; }
 
-        // Ainda não dá: se alguém tem todos, mas ainda não tem "companhia", deixa pendente
+        // Ninguém tem companhia ainda: deixa pendente se alguém tiver todos
         const candidatos = [];
         if (p1All && podeAdotarComRestricoes(1, animal)) candidatos.push(1);
         if (p2All && podeAdotarComRestricoes(2, animal)) candidatos.push(2);
@@ -179,7 +187,7 @@ export class AbrigoAnimais {
         continue;
       }
 
-      // Animais "comuns" (não Loco)
+      // Animais comuns
       const p1Pode = p1Sub && podeAdotarComRestricoes(1, animal);
       const p2Pode = p2Sub && podeAdotarComRestricoes(2, animal);
 
@@ -194,40 +202,35 @@ export class AbrigoAnimais {
       }
     }
 
-    // Resolver pendências do Loco (se houver)
+    // Resolver pendências do Loco
     for (const pend of pendenciasLoco) {
       const animalNome = pend.animal;
-      // Se por algum motivo já foi atribuído, pula
       if (atribuicoes.get(animalNome) !== 'pendente-loco') continue;
 
       const animal = ANIMAIS[animalNome];
-
       const candidatosComCompanhia = pend.candidatos.filter(pid => pessoa[pid].count > 0);
+
       if (candidatosComCompanhia.length >= 2) {
         atribuicoes.set(animalNome, 'abrigo');
       } else if (candidatosComCompanhia.length === 1) {
         const pid = candidatosComCompanhia[0];
-        // checar novamente limite (pode ter mudado)
         if (pessoa[pid].count >= 3) {
           atribuicoes.set(animalNome, 'abrigo');
         } else {
           efetivarAdocao(pid, animalNome, animal);
         }
       } else {
-        atribuicoes.set(animalNome, 'abrigo'); // ninguém tem companhia -> vai pro abrigo
+        atribuicoes.set(animalNome, 'abrigo');
       }
     }
 
-    // Montar lista final apenas com os animais da ordem recebida, em ordem alfabética
+    // Lista final em ordem alfabética (apenas dos animais informados)
     const lista = ordem
       .slice()
       .sort((a, b) => a.localeCompare(b))
       .map(nome => {
         const destino = atribuicoes.get(nome);
-        if (destino === 'pessoa 1' || destino === 'pessoa 2') {
-          return `${nome} - ${destino}`;
-        }
-        // default abrigo
+        if (destino === 'pessoa 1' || destino === 'pessoa 2') return `${nome} - ${destino}`;
         return `${nome} - abrigo`;
       });
 

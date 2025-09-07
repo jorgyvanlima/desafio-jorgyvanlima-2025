@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Abrigo de Animais</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 600px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 20px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover {
+      background-color: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Abrigo de Animais</h1>
+    <form id="adocaoForm">
+      <label for="brinquedosPessoa1">Brinquedos Pessoa 1 (separados por vírgula):</label>
+      <input type="text" id="brinquedosPessoa1" name="brinquedosPessoa1" required>
+
+      <label for="brinquedosPessoa2">Brinquedos Pessoa 2 (separados por vírgula):</label>
+      <input type="text" id="brinquedosPessoa2" name="brinquedosPessoa2" required>
+
+      <label for="ordemAnimais">Ordem dos Animais (separados por vírgula):</label>
+      <input type="text" id="ordemAnimais" name="ordemAnimais" required>
+
+      <button type="submit">Verificar Adoções</button>
+    </form>
+
+    <h2>Resultado:</h2>
+    <pre id="resultado"></pre>
+  </div>
+
+  <script>
+    document.getElementById('adocaoForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+      fetch('/adotar', {
+        method: 'POST',
+        body: new URLSearchParams(formData)
+      })
+      .then(response => response.json())
+      .then(data => {
+        const resultado = document.getElementById('resultado');
+        if (data.erro) {
+          resultado.textContent = `Erro: ${data.erro}`;
+        } else {
+          resultado.textContent = JSON.stringify(data.lista, null, 2);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

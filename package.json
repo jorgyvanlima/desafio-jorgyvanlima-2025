@@ -1,13 +1,33 @@
 {
-  "name": "desafio-abrigo-animais",
+  "name": "desafio-abrigo-animais-jorgyvan-lima",
   "version": "1.0.0",
-  "description": "Desafio Abrigo de Animais",
+  "description": "Desafio Abrigo de Animais - Solução por Jorgyvan Lima",
+  "author": "Jorgyvan Lima (https://www.linkedin.com/in/jorgyvan-lima/)",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
     "start": "node src/index.js"
   },
+  "keywords": [
+    "desafio",
+    "abrigo-de-animais",
+    "javascript",
+    "jest",
+    "jorgyvan-lima"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jorgyvanlima/desafio-jorgyvanlima-2025.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jorgyvanlima/desafio-jorgyvanlima-2025/issues"
+  },
+  "homepage": "https://github.com/jorgyvanlima/desafio-jorgyvanlima-2025#readme",
   "devDependencies": {
     "jest": "^29.7.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
   }
 }

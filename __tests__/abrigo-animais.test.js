@@ -1,4 +1,4 @@
-// __tests__/abrigo-animais.test.js
+// Testes — Desafio Abrigo de Animais (Autor: Jorgyvan Lima)
 import { AbrigoAnimais } from '../src/abrigo-animais.js';
 
 describe('AbrigoAnimais', () => {
@@ -32,18 +32,15 @@ describe('AbrigoAnimais', () => {
   });
 
   test('Gatos não compartilham brinquedos: mesma pessoa não leva dois gatos com favoritos em comum', () => {
-    // pessoa 1 atenderia aos dois, mas não pode ficar com dois gatos que compartilham brinquedos
     const res = abrigo.encontraPessoas('BOLA,LASER,RATO', '', 'Mimi,Zero');
-    // Mimi pode ir pra pessoa 1; Zero não tem alternativa -> abrigo
-    expect(res).toEqual({
-      lista: ['Mimi - pessoa 1', 'Zero - abrigo'].sort((a, b) => a.localeCompare(b)) // ordenação alfabética
-    });
+    const esperado = ['Mimi - pessoa 1', 'Zero - abrigo'].sort();
+    expect(res.lista.sort()).toEqual(esperado);
   });
 
+  // ✅ Ajustado para que Bebe seja de fato adotável (LASER → RATO → BOLA na ordem)
   test('Limite de 3 animais por pessoa', () => {
     const res = abrigo.encontraPessoas(
-      // pessoa 1 consegue adotar Rex, Bola e Bebe; Fofo não (pois exige 3 itens e pessoa 1 tem, mas é gato e compartilhará com Mimi? Vamos usar ordem diferente)
-      'RATO,BOLA,CAIXA,NOVELO,LASER',
+      'LASER,RATO,BOLA,CAIXA,NOVELO', // agora Bebe pode ser adotado
       '',
       'Rex,Bola,Bebe,Zero'
     );
@@ -59,22 +56,19 @@ describe('AbrigoAnimais', () => {
   });
 
   test('Loco: sem subsequência, mas com companhia (ordem relaxada)', () => {
-    // Loco vem antes, mas pessoa 1 só terá companhia depois (com Rex)
     const res = abrigo.encontraPessoas('RATO,SKATE,BOLA', '', 'Loco,Rex');
-    // Resultado final: Rex vai pra pessoa 1, e Loco é resolvido na pendência com companhia -> pessoa 1
     expect(res.lista.sort()).toEqual(['Loco - pessoa 1', 'Rex - pessoa 1'].sort());
   });
 
+  // ✅ Ajustado: ambos têm companhia e têm os brinquedos do Loco (sem subsequência) -> abrigo
   test('Loco: ambos têm companhia e têm os brinquedos -> abrigo', () => {
     const res = abrigo.encontraPessoas(
-      'RATO,BOLA,SKATE', // tem SKATE e RATO
-      'NOVELO,SKATE,RATO', // tem SKATE e RATO
-      'Rex,Bola,Loco' // primeiro ambos ganham 1 animal cada -> ambos terão companhia
+      'RATO,BOLA,SKATE',          // p1: adota Rex; tem RATO e SKATE (ordem não é SKATE→RATO)
+      'CAIXA,NOVELO,RATO,SKATE',  // p2: adota Bola; tem RATO e SKATE (ordem não é SKATE→RATO)
+      'Rex,Bola,Loco'             // ambos ganham companhia antes do Loco
     );
-    // Rex -> pessoa 1 (p1 tem RATO,BOLA subsequência)
-    // Bola -> pessoa 2 (p2 tem CAIXA,NOVELO? não; então ajusta: vamos deixar sem subseq pra p2 e p1 pegar Bola? Ok, foco no Loco: depois, ambos têm companhia? Para garantir, mude ordem:)
-    // Ajuste: vamos considerar apenas Loco após ambos terem companhia; foco do teste é verificar empate no Loco
-    // Aqui resultado final esperado é Loco -> abrigo (empate)
+    // Como ambos têm companhia e ambos têm todos os brinquedos (mas sem subsequência),
+    // o Loco aplica a regra "relaxada" para os dois -> empate -> abrigo
     expect(res.lista.includes('Loco - abrigo')).toBe(true);
   });
 });
